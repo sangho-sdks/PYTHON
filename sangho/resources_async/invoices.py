@@ -3,8 +3,26 @@ from __future__ import annotations
 from sangho._base_async import AsyncBaseResource
 
 
+class InvoiceSettings(AsyncBaseResource):
+    """``client.invoices.settings`` — mêmes méthodes que la version synchrone (voir `sangho.resources.invoices`)."""
+
+    _path = "/invoices/settings/"
+
+    async def retrieve(self) -> dict:
+        self._client.assert_secret_key("invoices.settings.retrieve")
+        return await self._client.get(self._path)
+
+    async def update(self, **payloads) -> dict:
+        self._client.assert_secret_key("invoices.settings.update")
+        return await self._client.patch(self._path, body=payloads)
+
+
 class Invoices(AsyncBaseResource):
     _path = "/invoices/"
+
+    def __init__(self, client) -> None:
+        super().__init__(client)
+        self.settings = InvoiceSettings(client)
 
     async def list(self, **criteria) -> dict:
         self._client.assert_secret_key("invoices.list")
@@ -14,9 +32,14 @@ class Invoices(AsyncBaseResource):
         self._client.assert_secret_key("invoices.retrieve")
         return await self._client.get(f"{self._path}{id}/")
 
-    async def create(self, customer: str, **opts) -> dict:
+    async def create(
+        self, customer: str | None = None, *, idempotency_key: str | None = None, **opts
+    ) -> dict:
         self._client.assert_secret_key("invoices.create")
-        return await self._client.post(self._path, body={"customer": customer, **opts})
+        body = dict(opts)
+        if customer is not None:
+            body["customer"] = customer
+        return await self._client.post(self._path, body=body, idempotency_key=idempotency_key)
 
     async def update(self, id: str, **payloads) -> dict:
         self._client.assert_secret_key("invoices.update")
@@ -26,8 +49,16 @@ class Invoices(AsyncBaseResource):
         self._client.assert_secret_key("invoices.delete")
         return await self._client.delete(f"{self._path}{id}/")
 
+    async def send_invoice(self, id: str, to: str | None = None) -> dict:
+        self._client.assert_secret_key("invoices.send_invoice")
+        return await self._client.post(f"{self._path}{id}/send/", body={"to": to} if to else {})
+
+    async def remind(self, id: str, to: str | None = None) -> dict:
+        self._client.assert_secret_key("invoices.remind")
+        return await self._client.post(f"{self._path}{id}/remind/", body={"to": to} if to else {})
+
     async def pay(self, id: str, **payloads) -> dict:
-        """Trigger payment for a draft invoice."""
+        """Enregistre un règlement hors ligne (total ou partiel). Sans ``amount`` : solde restant."""
         self._client.assert_secret_key("invoices.pay")
         return await self._client.post(f"{self._path}{id}/pay/", body=payloads)
 
@@ -39,9 +70,13 @@ class Invoices(AsyncBaseResource):
         self._client.assert_secret_key("invoices.mark_uncollectible")
         return await self._client.post(f"{self._path}{id}/mark-uncollectible/")
 
-    async def send_invoice(self, id: str) -> dict:
-        self._client.assert_secret_key("invoices.send_invoice")
-        return await self._client.post(f"{self._path}{id}/send/")
+    async def duplicate(self, id: str) -> dict:
+        self._client.assert_secret_key("invoices.duplicate")
+        return await self._client.post(f"{self._path}{id}/duplicate/")
+
+    async def rotate_link(self, id: str) -> dict:
+        self._client.assert_secret_key("invoices.rotate_link")
+        return await self._client.post(f"{self._path}{id}/rotate-link/")
 
     async def get_pdf_url(self, id: str) -> dict:
         """Return a signed, expiring URL to the invoice PDF: {"url", "expires_at"}."""

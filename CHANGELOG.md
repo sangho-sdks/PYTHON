@@ -7,6 +7,29 @@ Ce projet respecte le [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [Unreleased]
+
+### Added
+- Connect — comptes gérés (`managed: true`) : `connect.accounts.create(..., managed=True)`,
+  `connect.accounts.kyc_attestation(id, level, reference, attested_at)`, `connect.accounts.suspend(id, reason="")`,
+  `connect.accounts.resume(id)`, `connect.accounts.stats(id, since=None, until=None)`.
+- Connect — destinations de retrait : `connect.accounts.list_destinations(id)`,
+  `connect.accounts.create_destination(id, kind, ...)`, `connect.accounts.delete_destination(id, destination_id)`.
+- Connect — `connect.payout_kinds.list()` et `connect.stats.retrieve(since=None, until=None)` (chiffres plateforme).
+- Connect — `connect.payments.release(id, delivery_account=None, delivery_commission=None, commission=None, ...)`
+  pour la répartition livreur connue à la livraison.
+- `client.events.list(since=None, limit=None)` — flux durable et ordonné des événements de la plateforme (Connect),
+  fallback de rattrapage des webhooks.
+- Factures — destinataire ad hoc sans client enregistré : `client_firstname`/`client_lastname`/`client_name`/
+  `client_email`/`client_phone`/`client_address`, `save_customer` en option de `invoices.create`.
+- Factures — `invoices.remind(id, to=None)`, `invoices.duplicate(id)`, `invoices.rotate_link(id)`,
+  `invoices.settings.retrieve()` / `invoices.settings.update(**payloads)` ; `invoices.send_invoice(id, to=None)`
+  accepte désormais un destinataire explicite.
+
+### Fixed
+- `tests/integration/test_int_invoices.py` utilisait `amount=` (champ inexistant) au lieu de `line_items=` ; les
+  tests d'intégration des factures ne reflétaient plus le contrat réel de l'API.
+
 ## [0.2.0] - 2026-09-29
 
 > **Versionnement.** Les versions 1.0.0 à 1.2.0 ci-dessous étaient internes : ce SDK n'a jamais été publié

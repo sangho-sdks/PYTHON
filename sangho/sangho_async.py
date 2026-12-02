@@ -33,6 +33,7 @@ from sangho.resources_async import (
     CheckoutSessions,
     Connect,
     Customers,
+    Events,
     Invoices,
     Partners,
     PaymentIntents,
@@ -92,6 +93,7 @@ class AsyncSangho:
         self.partners = Partners(self._client)
         self.terminal = Terminal(self._client)
         self.connect = Connect(self._client)
+        self.events = Events(self._client)
         self.sandbox = Sandbox(self._client)
 
     # Identique à Sangho.construct_event — vérification de signature pure

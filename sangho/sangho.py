@@ -20,6 +20,7 @@ from sangho.resources import (
     CheckoutSessions,
     Connect,
     Customers,
+    Events,
     Invoices,
     Partners,
     PaymentIntents,
@@ -87,6 +88,7 @@ class Sangho:
         self.partners = Partners(self._client)
         self.terminal = Terminal(self._client)
         self.connect = Connect(self._client)
+        self.events = Events(self._client)
         self.sandbox = Sandbox(self._client)
 
     # Vérifie et parse un événement webhook entrant (signature HMAC-SHA256 +

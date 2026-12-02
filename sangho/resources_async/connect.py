@@ -20,10 +20,11 @@ class ConnectAccounts(AsyncBaseResource):
     async def create(
         self,
         external_id: str,
-        email: str,
+        email: str = "",
         business_name: str = "",
         phone: str = "",
         *,
+        managed: bool = False,
         idempotency_key: str | None = None,
     ) -> dict:
         self._client.assert_secret_key("connect.accounts.create")
@@ -32,6 +33,7 @@ class ConnectAccounts(AsyncBaseResource):
             "email": email,
             "business_name": business_name,
             "phone": phone,
+            "managed": managed,
         }
         return await self._client.post(self._path, body=body, idempotency_key=idempotency_key)
 
@@ -82,6 +84,71 @@ class ConnectAccounts(AsyncBaseResource):
         self._client.assert_secret_key("connect.accounts.list_payouts")
         return await self._client.get(f"{self._path}{id}/payouts/")
 
+    async def kyc_attestation(self, id: str, level: int, reference: str, attested_at: str) -> dict:
+        self._client.assert_secret_key("connect.accounts.kyc_attestation")
+        body = {"level": level, "reference": reference, "attested_at": attested_at}
+        return await self._client.post(f"{self._path}{id}/kyc-attestation/", body=body)
+
+    async def suspend(self, id: str, reason: str = "") -> dict:
+        self._client.assert_secret_key("connect.accounts.suspend")
+        return await self._client.post(f"{self._path}{id}/suspend/", body={"reason": reason} if reason else {})
+
+    async def resume(self, id: str) -> dict:
+        self._client.assert_secret_key("connect.accounts.resume")
+        return await self._client.post(f"{self._path}{id}/resume/")
+
+    async def stats(self, id: str, since: str | None = None, until: str | None = None) -> dict:
+        self._client.assert_secret_key("connect.accounts.stats")
+        params = {"from": since, "to": until}
+        return await self._client.get(f"{self._path}{id}/stats/", params={k: v for k, v in params.items() if v})
+
+    async def list_destinations(self, id: str) -> dict:
+        self._client.assert_secret_key("connect.accounts.list_destinations")
+        return await self._client.get(f"{self._path}{id}/destinations/")
+
+    async def create_destination(
+        self,
+        id: str,
+        kind: str,
+        *,
+        phone_number: str = "",
+        card_token: str = "",
+        card_holder: str = "",
+        card_last4: str = "",
+        is_default: bool = False,
+    ) -> dict:
+        self._client.assert_secret_key("connect.accounts.create_destination")
+        body = {
+            "kind": kind,
+            "phone_number": phone_number,
+            "card_token": card_token,
+            "card_holder": card_holder,
+            "card_last4": card_last4,
+            "is_default": is_default,
+        }
+        return await self._client.post(f"{self._path}{id}/destinations/", body=body)
+
+    async def delete_destination(self, id: str, destination_id: str) -> None:
+        self._client.assert_secret_key("connect.accounts.delete_destination")
+        return await self._client.delete(f"{self._path}{id}/destinations/{destination_id}/")
+
+
+class ConnectPayoutKinds(AsyncBaseResource):
+    """``client.connect.payout_kinds`` — mêmes méthodes que la version synchrone."""
+
+    async def list(self) -> dict:
+        self._client.assert_secret_key("connect.payout_kinds.list")
+        return await self._client.get("/connect/payout-kinds/")
+
+
+class ConnectStats(AsyncBaseResource):
+    """``client.connect.stats`` — mêmes méthodes que la version synchrone."""
+
+    async def retrieve(self, since: str | None = None, until: str | None = None) -> dict:
+        self._client.assert_secret_key("connect.stats.retrieve")
+        params = {"from": since, "to": until}
+        return await self._client.get("/connect/stats/", params={k: v for k, v in params.items() if v})
+
 
 class ConnectPayments(AsyncBaseResource):
     """``client.connect.payments`` — mêmes méthodes que la version synchrone (voir `sangho.resources.connect`)."""
@@ -92,10 +159,24 @@ class ConnectPayments(AsyncBaseResource):
         self._client.assert_secret_key("connect.payments.retrieve")
         return await self._client.get(f"{self._path}{id}/")
 
-    async def release(self, id: str, *, idempotency_key: str) -> dict:
+    async def release(
+        self,
+        id: str,
+        *,
+        delivery_account: str | None = None,
+        delivery_commission=None,
+        commission=None,
+        idempotency_key: str,
+    ) -> dict:
         self._client.assert_secret_key("connect.payments.release")
         key = _require_key("connect.payments.release", idempotency_key)
-        return await self._client.post(f"{self._path}{id}/release/", body={}, idempotency_key=key)
+        body: dict = {}
+        if delivery_account:
+            body["delivery_account"] = delivery_account
+            body["delivery_commission"] = delivery_commission if delivery_commission is not None else 0
+        if commission is not None:
+            body["commission"] = commission
+        return await self._client.post(f"{self._path}{id}/release/", body=body, idempotency_key=key)
 
     async def refund(
         self, id: str, scope: str, amount=None, reason: str = "", *, idempotency_key: str
@@ -135,3 +216,5 @@ class Connect(AsyncBaseResource):
         super().__init__(client)
         self.accounts = ConnectAccounts(client)
         self.payments = ConnectPayments(client)
+        self.payout_kinds = ConnectPayoutKinds(client)
+        self.stats = ConnectStats(client)

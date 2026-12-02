@@ -4,6 +4,7 @@ from sangho.resources.apps import Apps
 from sangho.resources.checkout_sessions import CheckoutSessions
 from sangho.resources.connect import Connect
 from sangho.resources.customers import Customers
+from sangho.resources.events import Events
 from sangho.resources.invoices import Invoices
 from sangho.resources.partners import Partners
 from sangho.resources.payment_intents import PaymentIntents
@@ -29,6 +30,7 @@ __all__ = [
     "PaymentLinks",
     "CheckoutSessions",
     "Connect",
+    "Events",
     "Invoices",
     "Transactions",
     "Refunds",

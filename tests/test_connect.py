@@ -55,6 +55,7 @@ def test_create_account_envoie_le_corps_et_retourne_le_claim_token(client):
         "email": "ada@example.com",
         "business_name": "Boutique Ada",
         "phone": "",
+        "managed": False,
     }
     assert account["claim_token"] == "tok_xxx"
 
@@ -149,6 +150,120 @@ def test_409_sans_code_reste_une_erreur_d_idempotence(client):
     )
     with pytest.raises(SanghoIdempotencyError):
         client.connect.accounts.create("seller-1", "ada@example.com")
+
+
+# ── comptes gérés (managed accounts) ─────────────────────────────────────────────────────────────
+@respx.mock
+def test_create_account_managed_envoie_le_flag(client):
+    route = respx.post(f"{BASE}/connect/accounts/").mock(
+        return_value=httpx.Response(201, json={**ACCOUNT, "management_mode": "managed"})
+    )
+    client.connect.accounts.create("seller-1", business_name="Boutique Ada", managed=True)
+    assert body_of(route) == {
+        "external_id": "seller-1",
+        "email": "",
+        "business_name": "Boutique Ada",
+        "phone": "",
+        "managed": True,
+    }
+
+
+@respx.mock
+def test_kyc_attestation(client):
+    route = respx.post(f"{BASE}/connect/accounts/{ACCOUNT_ID}/kyc-attestation/").mock(
+        return_value=httpx.Response(200, json={**ACCOUNT, "kyc_attested_level": 1})
+    )
+    result = client.connect.accounts.kyc_attestation(
+        ACCOUNT_ID, 1, "kyc-2026-000123", "2026-10-13T09:30:00Z"
+    )
+    assert body_of(route) == {
+        "level": 1,
+        "reference": "kyc-2026-000123",
+        "attested_at": "2026-10-13T09:30:00Z",
+    }
+    assert result["kyc_attested_level"] == 1
+
+
+@respx.mock
+def test_suspend_et_resume(client):
+    suspend = respx.post(f"{BASE}/connect/accounts/{ACCOUNT_ID}/suspend/").mock(
+        return_value=httpx.Response(200, json={**ACCOUNT, "suspended": True})
+    )
+    resume = respx.post(f"{BASE}/connect/accounts/{ACCOUNT_ID}/resume/").mock(
+        return_value=httpx.Response(200, json={**ACCOUNT, "suspended": False})
+    )
+    assert client.connect.accounts.suspend(ACCOUNT_ID, "doute")["suspended"] is True
+    assert body_of(suspend) == {"reason": "doute"}
+    assert client.connect.accounts.resume(ACCOUNT_ID)["suspended"] is False
+    assert resume.called
+
+
+@respx.mock
+def test_account_stats_avec_periode(client):
+    route = respx.get(f"{BASE}/connect/accounts/{ACCOUNT_ID}/stats/").mock(
+        return_value=httpx.Response(200, json={"object": "account_stats", "account": ACCOUNT_ID})
+    )
+    client.connect.accounts.stats(ACCOUNT_ID, since="2026-10-01", until="2026-10-31")
+    assert dict(route.calls.last.request.url.params) == {"from": "2026-10-01", "to": "2026-10-31"}
+
+
+@respx.mock
+def test_destinations_crud(client):
+    list_route = respx.get(f"{BASE}/connect/accounts/{ACCOUNT_ID}/destinations/").mock(
+        return_value=httpx.Response(200, json={"object": "list", "data": []})
+    )
+    create_route = respx.post(f"{BASE}/connect/accounts/{ACCOUNT_ID}/destinations/").mock(
+        return_value=httpx.Response(201, json={"id": "dst_1", "object": "payout_destination", "kind": "airtel_money"})
+    )
+    delete_route = respx.delete(f"{BASE}/connect/accounts/{ACCOUNT_ID}/destinations/dst_1/").mock(
+        return_value=httpx.Response(204)
+    )
+    assert client.connect.accounts.list_destinations(ACCOUNT_ID)["data"] == []
+    created = client.connect.accounts.create_destination(
+        ACCOUNT_ID, "airtel_money", phone_number="+24106000000"
+    )
+    assert created["id"] == "dst_1"
+    client.connect.accounts.delete_destination(ACCOUNT_ID, "dst_1")
+    assert list_route.called and create_route.called and delete_route.called
+
+
+@respx.mock
+def test_payout_kinds_et_platform_stats(client):
+    kinds_route = respx.get(f"{BASE}/connect/payout-kinds/").mock(
+        return_value=httpx.Response(200, json={"object": "list", "data": [{"kind": "airtel_money"}]})
+    )
+    stats_route = respx.get(f"{BASE}/connect/stats/").mock(
+        return_value=httpx.Response(200, json={"object": "connect_stats", "accounts": {"total": 1}})
+    )
+    assert client.connect.payout_kinds.list()["data"][0]["kind"] == "airtel_money"
+    assert client.connect.stats.retrieve(since="2026-10-01")["accounts"]["total"] == 1
+    assert kinds_route.called
+    assert dict(stats_route.calls.last.request.url.params) == {"from": "2026-10-01"}
+
+
+@respx.mock
+def test_release_avec_compte_livreur(client):
+    payment_id = "cpay_" + "a" * 32
+    route = respx.post(f"{BASE}/connect/payments/{payment_id}/release/").mock(
+        return_value=httpx.Response(200, json={"id": payment_id, "status": "released"})
+    )
+    client.connect.payments.release(
+        payment_id,
+        delivery_account=ACCOUNT_ID,
+        delivery_commission=200,
+        idempotency_key="release-order-1042",
+    )
+    assert body_of(route) == {"delivery_account": ACCOUNT_ID, "delivery_commission": 200}
+
+
+@respx.mock
+def test_events_list(client):
+    route = respx.get(f"{BASE}/events/").mock(
+        return_value=httpx.Response(200, json={"object": "list", "data": [], "next_cursor": "cur_x", "has_more": False})
+    )
+    result = client.events.list(since="cur_a", limit=50)
+    assert dict(route.calls.last.request.url.params) == {"since": "cur_a", "limit": "50"}
+    assert result["next_cursor"] == "cur_x"
 
 
 def test_cle_publique_refusee():
