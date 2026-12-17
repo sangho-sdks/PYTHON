@@ -213,7 +213,9 @@ def test_destinations_crud(client):
         return_value=httpx.Response(200, json={"object": "list", "data": []})
     )
     create_route = respx.post(f"{BASE}/connect/accounts/{ACCOUNT_ID}/destinations/").mock(
-        return_value=httpx.Response(201, json={"id": "dst_1", "object": "payout_destination", "kind": "airtel_money"})
+        return_value=httpx.Response(
+            201, json={"id": "dst_1", "object": "payout_destination", "kind": "airtel_money"}
+        )
     )
     delete_route = respx.delete(f"{BASE}/connect/accounts/{ACCOUNT_ID}/destinations/dst_1/").mock(
         return_value=httpx.Response(204)
@@ -230,7 +232,9 @@ def test_destinations_crud(client):
 @respx.mock
 def test_payout_kinds_et_platform_stats(client):
     kinds_route = respx.get(f"{BASE}/connect/payout-kinds/").mock(
-        return_value=httpx.Response(200, json={"object": "list", "data": [{"kind": "airtel_money"}]})
+        return_value=httpx.Response(
+            200, json={"object": "list", "data": [{"kind": "airtel_money"}]}
+        )
     )
     stats_route = respx.get(f"{BASE}/connect/stats/").mock(
         return_value=httpx.Response(200, json={"object": "connect_stats", "accounts": {"total": 1}})
@@ -259,7 +263,9 @@ def test_release_avec_compte_livreur(client):
 @respx.mock
 def test_events_list(client):
     route = respx.get(f"{BASE}/events/").mock(
-        return_value=httpx.Response(200, json={"object": "list", "data": [], "next_cursor": "cur_x", "has_more": False})
+        return_value=httpx.Response(
+            200, json={"object": "list", "data": [], "next_cursor": "cur_x", "has_more": False}
+        )
     )
     result = client.events.list(since="cur_a", limit=50)
     assert dict(route.calls.last.request.url.params) == {"since": "cur_a", "limit": "50"}

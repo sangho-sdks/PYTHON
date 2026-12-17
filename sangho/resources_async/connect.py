@@ -91,7 +91,9 @@ class ConnectAccounts(AsyncBaseResource):
 
     async def suspend(self, id: str, reason: str = "") -> dict:
         self._client.assert_secret_key("connect.accounts.suspend")
-        return await self._client.post(f"{self._path}{id}/suspend/", body={"reason": reason} if reason else {})
+        return await self._client.post(
+            f"{self._path}{id}/suspend/", body={"reason": reason} if reason else {}
+        )
 
     async def resume(self, id: str) -> dict:
         self._client.assert_secret_key("connect.accounts.resume")
@@ -100,7 +102,9 @@ class ConnectAccounts(AsyncBaseResource):
     async def stats(self, id: str, since: str | None = None, until: str | None = None) -> dict:
         self._client.assert_secret_key("connect.accounts.stats")
         params = {"from": since, "to": until}
-        return await self._client.get(f"{self._path}{id}/stats/", params={k: v for k, v in params.items() if v})
+        return await self._client.get(
+            f"{self._path}{id}/stats/", params={k: v for k, v in params.items() if v}
+        )
 
     async def list_destinations(self, id: str) -> dict:
         self._client.assert_secret_key("connect.accounts.list_destinations")
@@ -147,7 +151,9 @@ class ConnectStats(AsyncBaseResource):
     async def retrieve(self, since: str | None = None, until: str | None = None) -> dict:
         self._client.assert_secret_key("connect.stats.retrieve")
         params = {"from": since, "to": until}
-        return await self._client.get("/connect/stats/", params={k: v for k, v in params.items() if v})
+        return await self._client.get(
+            "/connect/stats/", params={k: v for k, v in params.items() if v}
+        )
 
 
 class ConnectPayments(AsyncBaseResource):
@@ -173,7 +179,9 @@ class ConnectPayments(AsyncBaseResource):
         body: dict = {}
         if delivery_account:
             body["delivery_account"] = delivery_account
-            body["delivery_commission"] = delivery_commission if delivery_commission is not None else 0
+            body["delivery_commission"] = (
+                delivery_commission if delivery_commission is not None else 0
+            )
         if commission is not None:
             body["commission"] = commission
         return await self._client.post(f"{self._path}{id}/release/", body=body, idempotency_key=key)

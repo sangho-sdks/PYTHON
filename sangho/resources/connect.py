@@ -141,7 +141,9 @@ class ConnectAccounts(BaseResource):
     def suspend(self, id: str, reason: str = "") -> dict:
         """Compte géré uniquement — gèle le marchand (encaissements et retraits bloqués). Idempotent."""
         self._client.assert_secret_key("connect.accounts.suspend")
-        return self._client.post(f"{self._path}{id}/suspend/", body={"reason": reason} if reason else {})
+        return self._client.post(
+            f"{self._path}{id}/suspend/", body={"reason": reason} if reason else {}
+        )
 
     def resume(self, id: str) -> dict:
         """Compte géré uniquement — lève le gel posé par ``suspend``."""
@@ -156,7 +158,9 @@ class ConnectAccounts(BaseResource):
         """
         self._client.assert_secret_key("connect.accounts.stats")
         params = {"from": since, "to": until}
-        return self._client.get(f"{self._path}{id}/stats/", params={k: v for k, v in params.items() if v})
+        return self._client.get(
+            f"{self._path}{id}/stats/", params={k: v for k, v in params.items() if v}
+        )
 
     def list_destinations(self, id: str) -> dict:
         """Destinations de retrait enregistrées pour ce compte (``{"object": "list", "data": [...]}``)."""
@@ -250,7 +254,9 @@ class ConnectPayments(BaseResource):
         body: dict = {}
         if delivery_account:
             body["delivery_account"] = delivery_account
-            body["delivery_commission"] = delivery_commission if delivery_commission is not None else 0
+            body["delivery_commission"] = (
+                delivery_commission if delivery_commission is not None else 0
+            )
         if commission is not None:
             body["commission"] = commission
         return self._client.post(f"{self._path}{id}/release/", body=body, idempotency_key=key)

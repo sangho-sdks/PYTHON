@@ -22,4 +22,6 @@ class Events(BaseResource):
         """
         self._client.assert_secret_key("events.list")
         params = {"since": since, "limit": limit}
-        return self._client.get(self._path, params={k: v for k, v in params.items() if v is not None})
+        return self._client.get(
+            self._path, params={k: v for k, v in params.items() if v is not None}
+        )

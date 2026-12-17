@@ -28,7 +28,10 @@ def test_create_sans_client_enregistre(client):
         return_value=httpx.Response(201, json={"id": INVOICE_ID, "object": "invoice"})
     )
     client.invoices.create(
-        line_items=LINE_ITEMS, client_name="Ada Lovelace", client_email="ada@example.com", save_customer=True
+        line_items=LINE_ITEMS,
+        client_name="Ada Lovelace",
+        client_email="ada@example.com",
+        save_customer=True,
     )
     assert body_of(route) == {
         "line_items": LINE_ITEMS,
@@ -40,7 +43,9 @@ def test_create_sans_client_enregistre(client):
 
 @respx.mock
 def test_create_avec_client_enregistre_et_idempotence(client):
-    route = respx.post(f"{BASE}/invoices/").mock(return_value=httpx.Response(201, json={"id": INVOICE_ID}))
+    route = respx.post(f"{BASE}/invoices/").mock(
+        return_value=httpx.Response(201, json={"id": INVOICE_ID})
+    )
     client.invoices.create("cust_1", line_items=LINE_ITEMS, idempotency_key="inv-order-1")
     body = body_of(route)
     assert body["customer"] == "cust_1"
@@ -85,7 +90,9 @@ def test_duplicate_et_rotate_link(client):
         return_value=httpx.Response(201, json={"id": "inv_2", "status": "draft"})
     )
     rotate_route = respx.post(f"{BASE}/invoices/{INVOICE_ID}/rotate-link/").mock(
-        return_value=httpx.Response(200, json={"id": INVOICE_ID, "hosted_url": "https://pay.sangho.ga/x"})
+        return_value=httpx.Response(
+            200, json={"id": INVOICE_ID, "hosted_url": "https://pay.sangho.ga/x"}
+        )
     )
     assert client.invoices.duplicate(INVOICE_ID)["id"] == "inv_2"
     assert dup_route.called
@@ -96,10 +103,14 @@ def test_duplicate_et_rotate_link(client):
 @respx.mock
 def test_settings_retrieve_et_update(client):
     get_route = respx.get(f"{BASE}/invoices/settings/").mock(
-        return_value=httpx.Response(200, json={"object": "invoice_settings", "number_prefix": "INV-"})
+        return_value=httpx.Response(
+            200, json={"object": "invoice_settings", "number_prefix": "INV-"}
+        )
     )
     patch_route = respx.patch(f"{BASE}/invoices/settings/").mock(
-        return_value=httpx.Response(200, json={"object": "invoice_settings", "custom_payment_url": "https://x.y/pay"})
+        return_value=httpx.Response(
+            200, json={"object": "invoice_settings", "custom_payment_url": "https://x.y/pay"}
+        )
     )
     assert client.invoices.settings.retrieve()["number_prefix"] == "INV-"
     result = client.invoices.settings.update(custom_payment_url="https://x.y/pay")
