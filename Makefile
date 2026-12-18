@@ -191,9 +191,13 @@ commit: ## Commit tous les changements avec commit.txt comme message
 # -----------------------------------------------------------------------------
 release-current: ## Publie la version courante telle quelle (tag + publish, sans bump)
 	$(eval CUR_VERSION := $(shell $(PYTHON) -c "import sangho; print(sangho.__version__)"))
-	@echo "$(CYAN)→ Tag v$(CUR_VERSION) (sans bump)...$(RESET)"
-	git tag -a "v$(CUR_VERSION)" -m "Release v$(CUR_VERSION)"
-	git push origin "v$(CUR_VERSION)"
+	@if git rev-parse "v$(CUR_VERSION)" >/dev/null 2>&1; then \
+		echo "$(YELLOW)⚠ Tag v$(CUR_VERSION) existe déjà, publication seule (pas de nouveau tag)...$(RESET)"; \
+	else \
+		echo "$(CYAN)→ Tag v$(CUR_VERSION) (sans bump)...$(RESET)"; \
+		git tag -a "v$(CUR_VERSION)" -m "Release v$(CUR_VERSION)"; \
+		git push origin "v$(CUR_VERSION)"; \
+	fi
 	$(MAKE) publish
 
 release-patch: ## Release patch complète (bump + tag + publish)
