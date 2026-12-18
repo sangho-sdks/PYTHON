@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "sangho"
-version = "0.2.0"
+dynamic = ["version"]
 description = "SDK officiel Python pour l'API Sangho"
 readme = "README.md"
 requires-python = ">=3.11"
